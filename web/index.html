@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ConsentClear — 知情同意「一眼懂」风险条生成器</title>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== Header ===== */
+    .header {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      color: #fff;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+    .header p { font-size: 0.875rem; opacity: 0.85; }
+
+    /* ===== Container ===== */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 16px;
+      flex: 1;
+      width: 100%;
+    }
+
+    /* ===== Step Indicator ===== */
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .step.active { color: #2563eb; font-weight: 600; }
+    .step.done { color: #16a34a; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700;
+      background: #e2e8f0; color: #94a3b8;
+    }
+    .step.active .step-num { background: #2563eb; color: #fff; }
+    .step.done .step-num { background: #16a34a; color: #fff; }
+    .step-arrow { color: #cbd5e1; font-size: 1rem; }
+
+    /* ===== Card ===== */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      padding: 32px 24px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .icon { font-size: 1.3rem; }
+
+    /* ===== Drop Zone ===== */
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .drop-zone:hover { border-color: #93c5fd; background: #f8faff; }
+    .drop-zone.dragover {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .drop-zone.has-file {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      padding: 24px;
+    }
+    .drop-zone .icon-big { font-size: 3rem; color: #93c5fd; margin-bottom: 12px; }
+    .drop-zone p { color: #64748b; font-size: 0.9375rem; }
+    .drop-zone .hint { font-size: 0.8rem; color: #94a3b8; margin-top: 8px; }
+    .drop-zone input[type="file"] { display: none; }
+
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .file-info .file-icon { font-size: 2rem; }
+    .file-info .file-detail { text-align: left; }
+    .file-info .file-name { font-weight: 600; font-size: 0.9375rem; }
+    .file-info .file-size { font-size: 0.8rem; color: #64748b; }
+    .file-info .remove-btn {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .file-info .remove-btn:hover { background: #fef2f2; }
+
+    /* ===== Upload Button ===== */
+    .btn-group { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-secondary { background: #e2e8f0; color: #475569; }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    /* ===== Progress ===== */
+    .progress-wrap { margin-top: 20px; display: none; }
+    .progress-wrap.visible { display: block; }
+    .progress-bar-bg {
+      width: 100%; height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .progress-text {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    /* ===== Result Area ===== */
+    .result { display: none; }
+    .result.visible { display: block; }
+    .result-section { margin-bottom: 16px; }
+    .result-section:last-child { margin-bottom: 0; }
+    .result-label { font-size: 0.8rem; color: #64748b; margin-bottom: 4px; }
+    .result-value { font-size: 0.9375rem; }
+    .result-value.session-id {
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 0.8rem;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 4px;
+      display: inline-block;
+      word-break: break-all;
+    }
+    .stat-badges { display: flex; gap: 12px; flex-wrap: wrap; }
+    .stat-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+    }
+    .stat-badge.high { background: #fef2f2; color: #dc2626; }
+    .stat-badge.medium { background: #fffbeb; color: #d97706; }
+    .stat-badge.low { background: #f0fdf4; color: #16a34a; }
+    .stat-badge.total { background: #eff6ff; color: #2563eb; }
+
+    /* ===== Error ===== */
+    .error-msg {
+      display: none;
+      padding: 12px 16px;
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      margin-top: 16px;
+    }
+    .error-msg.visible { display: block; }
+
+    /* ===== Loading Overlay ===== */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255,255,255,0.7);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .loading-overlay.visible { display: flex; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid #e2e8f0;
+      border-top: 4px solid #2563eb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== Skeleton Loading ===== */
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 6px;
+      height: 16px;
+      margin-bottom: 8px;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ===== Footer ===== */
+    .footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      border-top: 1px solid #e2e8f0;
+      margin-top: auto;
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 480px) {
+      .header { padding: 16px; }
+      .header h1 { font-size: 1.2rem; }
+      .card { padding: 20px 16px; }
+      .drop-zone { padding: 32px 16px; }
+      .drop-zone .icon-big { font-size: 2.4rem; }
+      .btn { width: 100%; justify-content: center; }
+      .steps { font-size: 0.7rem; gap: 4px; }
+      .stat-badges { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <h1>🏥 ConsentClear</h1>
+    <p>知情同意「一眼懂」—— 风险条生成器</p>
+  </header>
+
+  <!-- Main -->
+  <div class="container">
+
+    <!-- Step Indicator -->
+    <div class="steps">
+      <div class="step active" id="stepUpload">
+        <span class="step-num">1</span> 上传文件
+      </div>
+      <span class="step-arrow">›</span>
+      <div class="step" id="stepAnalyze">
+        <span class="step-num">2</span> 风险分析
+      </div>
+      <span class="step-arrow">›</span>
+      <div class="step" id="stepCard">
+        <span class="step-num">3</span> 生成卡片
+      </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="card" id="uploadCard">
+      <div class="card-title">
+        <span class="icon">📄</span> 上传知情同意书
+      </div>
+
+      <!-- Drop Zone -->
+      <div class="drop-zone" id="dropZone">
+        <div id="dropEmpty">
+          <div class="icon-big">📋</div>
+          <p>拖拽文件到此处，或点击选择</p>
+          <div class="hint">支持 PDF、DOCX、TXT 格式，最大 50MB</div>
+        </div>
+        <div id="dropFileInfo" style="display:none;">
+          <div class="file-info">
+            <span class="file-icon" id="fileIcon">📄</span>
+            <div class="file-detail">
+              <div class="file-name" id="fileName"></div>
+              <div class="file-size" id="fileSize"></div>
+            </div>
+            <button class="remove-btn" id="removeFileBtn" type="button" title="移除文件">✕</button>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt,.text">
+      </div>
+
+      <!-- Error Message -->
+      <div class="error-msg" id="errorMsg"></div>
+
+      <!-- Progress Bar -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+        <div class="progress-text" id="progressText">上传中…</div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-group">
+        <button class="btn btn-primary" id="uploadBtn" disabled>
+          ⬆ 上传并解析
+        </button>
+        <button class="btn btn-secondary" id="resetBtn">
+          ⟳ 重新选择
+        </button>
+      </div>
+    </div>
+
+    <!-- Result Card -->
+    <div class="card result" id="resultCard">
+      <div class="card-title">
+        <span class="icon">✅</span> 解析完成
+      </div>
+
+      <div class="result-section">
+        <div class="result-label">文档标题</div>
+        <div class="result-value" id="docTitle">—</div>
+      </div>
+
+      <div class="result-section">
+        <div class="result-label">文件格式</div>
+        <div class="result-value" id="docFormat">—</div>
+      </div>
+
+      <div class="result-section">
+        <div class="result-label">解析耗时</div>
+        <div class="result-value" id="parseTime">—</div>
+      </div>
+
+      <div class="result-section">
+        <div class="result-label">会话 ID</div>
+        <div class="result-value session-id" id="sessionId">—</div>
+      </div>
+
+      <div class="btn-group" style="margin-top:20px;">
+        <button class="btn btn-success" id="analyzeBtn">
+          🔍 开始风险分析 →
+        </button>
+        <button class="btn btn-secondary" id="backBtn">
+          ↩ 返回重选
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    ConsentClear — 知情同意「一眼懂」风险条生成器 &middot; 仅供辅助参考，不具有法律效力
+  </footer>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ===== DOM References =====
+      const dropZone = document.getElementById('dropZone');
+      const dropEmpty = document.getElementById('dropEmpty');
+      const dropFileInfo = document.getElementById('dropFileInfo');
+      const fileInput = document.getElementById('fileInput');
+      const fileName = document.getElementById('fileName');
+      const fileSize = document.getElementById('fileSize');
+      const fileIcon = document.getElementById('fileIcon');
+      const removeFileBtn = document.getElementById('removeFileBtn');
+      const uploadBtn = document.getElementById('uploadBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const errorMsg = document.getElementById('errorMsg');
+      const loadingOverlay = document.getElementById('loadingOverlay');
+
+      const resultCard = document.getElementById('resultCard');
+      const docTitle = document.getElementById('docTitle');
+      const docFormat = document.getElementById('docFormat');
+      const parseTime = document.getElementById('parseTime');
+      const sessionId = document.getElementById('sessionId');
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      const backBtn = document.getElementById('backBtn');
+
+      const stepUpload = document.getElementById('stepUpload');
+      const stepAnalyze = document.getElementById('stepAnalyze');
+      const stepCard = document.getElementById('stepCard');
+
+      // ===== State =====
+      let currentFile = null;
+      let currentSessionId = null;
+
+      const ALLOWED_TYPES = {
+        'application/pdf': 'PDF',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
+        'application/msword': 'DOC',
+        'text/plain': 'TXT',
+      };
+
+      const EXT_MAP = {
+        '.pdf': 'PDF', '.docx': 'DOCX', '.doc': 'DOC', '.txt': 'TXT', '.text': 'TXT',
+      };
+
+      const ICON_MAP = {
+        'PDF': '📕', 'DOCX': '📘', 'DOC': '📘', 'TXT': '📄',
+      };
+
+      // ===== Helpers =====
+      function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      function hideError() {
+        errorMsg.classList.remove('visible');
+        errorMsg.textContent = '';
+      }
+
+      function showError(msg) {
+        errorMsg.textContent = msg;
+        errorMsg.classList.add('visible');
+      }
+
+      function getFileType(file) {
+        // Try by MIME type first
+        const byMime = ALLOWED_TYPES[file.type];
+        if (byMime) return byMime;
+
+        // Fallback to extension
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        return EXT_MAP[ext] || null;
+      }
+
+      function resetUpload() {
+        currentFile = null;
+        fileInput.value = '';
+        dropEmpty.style.display = '';
+        dropFileInfo.style.display = 'none';
+        dropZone.classList.remove('has-file');
+        uploadBtn.disabled = true;
+        hideError();
+        progressWrap.classList.remove('visible');
+        progressBar.style.width = '0%';
+      }
+
+      function setFile(file) {
+        const type = getFileType(file);
+        if (!type) {
+          showError('不支持的文件格式，仅支持 PDF、DOCX、TXT');
+          return;
+        }
+
+        currentFile = file;
+        fileName.textContent = file.name;
+        fileSize.textContent = formatSize(file.size);
+        fileIcon.textContent = ICON_MAP[type] || '📄';
+        dropEmpty.style.display = 'none';
+        dropFileInfo.style.display = '';
+        dropZone.classList.add('has-file');
+        uploadBtn.disabled = false;
+        hideError();
+      }
+
+      // ===== Event: File Input Change =====
+      fileInput.addEventListener('change', function() {
+        if (this.files && this.files.length > 0) {
+          setFile(this.files[0]);
+        }
+      });
+
+      // ===== Event: Drag & Drop =====
+      dropZone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('dragover');
+      });
+
+      dropZone.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+      });
+
+      dropZone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          setFile(e.dataTransfer.files[0]);
+          // Sync file input
+          const dt = new DataTransfer();
+          dt.items.add(e.dataTransfer.files[0]);
+          fileInput.files = dt.files;
+        }
+      });
+
+      dropZone.addEventListener('click', function(e) {
+        // Only trigger file dialog if clicking the drop zone (not the remove button)
+        if (e.target.closest('.remove-btn')) return;
+        fileInput.click();
+      });
+
+      // ===== Event: Remove File =====
+      removeFileBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        resetUpload();
+      });
+
+      // ===== Event: Reset Button =====
+      resetBtn.addEventListener('click', function() {
+        resetUpload();
+        resultCard.classList.remove('visible');
+      });
+
+      // ===== Event: Back Button =====
+      backBtn.addEventListener('click', function() {
+        resetUpload();
+        resultCard.classList.remove('visible');
+      });
+
+      // ===== Upload =====
+      uploadBtn.addEventListener('click', async function() {
+        if (!currentFile) return;
+
+        hideError();
+        uploadBtn.disabled = true;
+        progressWrap.classList.add('visible');
+        progressBar.style.width = '0%';
+        progressText.textContent = '正在上传…';
+
+        const formData = new FormData();
+        formData.append('file', currentFile);
+
+        // Use XMLHttpRequest for upload progress tracking
+        const xhr = new XMLHttpRequest();
+
+        try {
+          const result = await new Promise((resolve, reject) => {
+            xhr.open('POST', '/api/parse', true);
+
+            xhr.upload.addEventListener('progress', function(e) {
+              if (e.lengthComputable) {
+                const pct = Math.round((e.loaded / e.total) * 100);
+                progressBar.style.width = pct + '%';
+                progressText.textContent = '上传中 ' + pct + '%';
+              }
+            });
+
+            xhr.addEventListener('load', function() {
+              if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                  resolve(JSON.parse(xhr.responseText));
+                } catch (err) {
+                  reject(new Error('解析响应失败'));
+                }
+              } else {
+                try {
+                  const errResp = JSON.parse(xhr.responseText);
+                  reject(new Error(errResp.error?.message || errResp.message || '上传失败（' + xhr.status + '）'));
+                } catch {
+                  reject(new Error('上传失败（' + xhr.status + '）'));
+                }
+              }
+            });
+
+            xhr.addEventListener('error', function() {
+              reject(new Error('网络错误，请检查服务器是否运行'));
+            });
+
+            xhr.addEventListener('abort', function() {
+              reject(new Error('上传已取消'));
+            });
+
+            xhr.send(formData);
+          });
+
+          // Success
+          progressBar.style.width = '100%';
+          progressText.textContent = '解析完成 ✓';
+
+          const data = result.data || result;
+          currentSessionId = data.sessionId;
+
+          // Populate result
+          const form = data.form || {};
+          docTitle.textContent = form.title || '（未识别标题）';
+          docFormat.textContent = (data.fileType || '').toUpperCase() || currentFile.name.split('.').pop().toUpperCase();
+          parseTime.textContent = data.parsingTimeMs ? (data.parsingTimeMs + ' ms') : '—';
+          sessionId.textContent = currentSessionId;
+
+          // Show result card
+          setTimeout(() => {
+            progressWrap.classList.remove('visible');
+            resultCard.classList.add('visible');
+            stepUpload.classList.remove('active');
+            stepUpload.classList.add('done');
+            stepAnalyze.classList.add('active');
+          }, 600);
+
+        } catch (err) {
+          progressWrap.classList.remove('visible');
+          uploadBtn.disabled = false;
+          showError(err.message || '上传失败，请重试');
+        }
+      });
+
+      // ===== Event: Analyze Button =====
+      analyzeBtn.addEventListener('click', function() {
+        if (!currentSessionId) return;
+        // Navigate to analyze page with sessionId as query param
+        window.location.href = 'analyze.html?sessionId=' + encodeURIComponent(currentSessionId);
+      });
+
+    })();
+  </script>
+</body>
+</html>

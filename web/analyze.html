@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ConsentClear — 风险分析</title>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== Header ===== */
+    .header {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      color: #fff;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+    .header p { font-size: 0.875rem; opacity: 0.85; }
+
+    /* ===== Container ===== */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px;
+      flex: 1;
+      width: 100%;
+    }
+
+    /* ===== Step Indicator ===== */
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .step.active { color: #2563eb; font-weight: 600; }
+    .step.done { color: #16a34a; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700;
+      background: #e2e8f0; color: #94a3b8;
+    }
+    .step.active .step-num { background: #2563eb; color: #fff; }
+    .step.done .step-num { background: #16a34a; color: #fff; }
+    .step-arrow { color: #cbd5e1; font-size: 1rem; }
+
+    /* ===== Card ===== */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      padding: 32px 24px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .icon { font-size: 1.3rem; }
+
+    /* ===== Stats Overview ===== */
+    .stats-overview {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      flex: 1;
+      min-width: 100px;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    .stat-card .stat-number {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .stat-card .stat-label {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+    .stat-card.stat-total { border-left: 4px solid #2563eb; }
+    .stat-card.stat-total .stat-number { color: #2563eb; }
+    .stat-card.stat-high { border-left: 4px solid #dc2626; }
+    .stat-card.stat-high .stat-number { color: #dc2626; }
+    .stat-card.stat-medium { border-left: 4px solid #d97706; }
+    .stat-card.stat-medium .stat-number { color: #d97706; }
+    .stat-card.stat-low { border-left: 4px solid #16a34a; }
+    .stat-card.stat-low .stat-number { color: #16a34a; }
+
+    /* ===== Risk Items Table ===== */
+    .risk-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .risk-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .risk-table th {
+      background: #f8fafc;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      color: #475569;
+      border-bottom: 2px solid #e2e8f0;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+    }
+    .risk-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    .risk-table tr:hover {
+      background: #f8faff;
+    }
+    .risk-table .row-num {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      width: 36px;
+    }
+
+    /* ===== Category Badge ===== */
+    .cat-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .cat-surgery { background: #eef2ff; color: #4338ca; }
+    .cat-anesthesia { background: #f0f9ff; color: #0369a1; }
+    .cat-complication { background: #fef2f2; color: #b91c1c; }
+    .cat-sequelae { background: #fff7ed; color: #c2410c; }
+    .cat-alternative { background: #f0fdf4; color: #15803d; }
+    .cat-intraoperative { background: #fdf4ff; color: #a21caf; }
+    .cat-postoperative { background: #f5f3ff; color: #6d28d9; }
+    .cat-special { background: #fefce8; color: #a16207; }
+    .cat-force-majeure { background: #f1f5f9; color: #475569; }
+    .cat-other { background: #f8fafc; color: #64748b; }
+
+    /* ===== Severity Badge ===== */
+    .sev-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .sev-high { background: #fef2f2; color: #dc2626; }
+    .sev-medium { background: #fffbeb; color: #d97706; }
+    .sev-low { background: #f0fdf4; color: #16a34a; }
+
+    /* ===== Edit Select ===== */
+    .edit-select {
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #fff;
+      color: #2d3748;
+      cursor: pointer;
+      max-width: 110px;
+    }
+    .edit-select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37,99,235,0.2);
+    }
+
+    /* ===== Text Cell ===== */
+    .text-cell {
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #334155;
+      font-size: 0.8125rem;
+      line-height: 1.4;
+    }
+    .text-cell .text-expand {
+      display: none;
+      white-space: normal;
+      word-break: break-word;
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-top: 4px;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+    .text-cell .text-expand.visible { display: block; }
+    .text-expand-toggle {
+      background: none;
+      border: none;
+      color: #2563eb;
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 0;
+      margin-left: 4px;
+    }
+    .text-expand-toggle:hover { text-decoration: underline; }
+
+    /* ===== Loading / Error / Empty ===== */
+    .loading-state,
+    .error-state,
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+    }
+    .loading-state .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid #e2e8f0;
+      border-top: 4px solid #2563eb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-state p { color: #64748b; font-size: 0.9375rem; }
+    .error-state .error-icon { font-size: 3rem; margin-bottom: 12px; }
+    .error-state h3 { font-size: 1.1rem; margin-bottom: 8px; color: #dc2626; }
+    .error-state p { color: #64748b; font-size: 0.875rem; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 1.1rem; margin-bottom: 8px; color: #64748b; }
+    .empty-state p { color: #94a3b8; font-size: 0.875rem; }
+
+    /* ===== Mod Count ===== */
+    .mod-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: #fffbeb;
+      color: #d97706;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ===== Buttons ===== */
+    .btn-group { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-secondary { background: #e2e8f0; color: #475569; }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
+
+    /* ===== Footer ===== */
+    .footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      border-top: 1px solid #e2e8f0;
+      margin-top: auto;
+    }
+
+    /* ===== Skeleton Loading ===== */
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 6px;
+      height: 16px;
+      margin-bottom: 8px;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ===== Processing Time Badge ===== */
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .info-row .info-text {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .info-row .info-text strong { color: #475569; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 768px) {
+      .stats-overview { gap: 8px; }
+      .stat-card { min-width: calc(50% - 8px); padding: 12px; }
+      .stat-card .stat-number { font-size: 1.5rem; }
+      .risk-table th, .risk-table td { padding: 8px 6px; }
+      .edit-select { max-width: 90px; font-size: 0.75rem; }
+      .text-cell { max-width: 120px; }
+      .header { padding: 16px; }
+      .header h1 { font-size: 1.2rem; }
+      .card { padding: 20px 16px; }
+      .btn { width: 100%; justify-content: center; }
+      .steps { font-size: 0.7rem; gap: 4px; }
+    }
+    @media (max-width: 480px) {
+      .text-cell { max-width: 80px; }
+      .risk-table { font-size: 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <h1>🏥 ConsentClear</h1>
+    <p>知情同意「一眼懂」—— 风险条生成器</p>
+  </header>
+
+  <!-- Main -->
+  <div class="container">
+
+    <!-- Step Indicator -->
+    <div class="steps">
+      <div class="step done" id="stepUpload">
+        <span class="step-num">✓</span> 上传文件
+      </div>
+      <span class="step-arrow">›</span>
+      <div class="step active" id="stepAnalyze">
+        <span class="step-num">2</span> 风险分析
+      </div>
+      <span class="step-arrow">›</span>
+      <div class="step" id="stepCard">
+        <span class="step-num">3</span> 生成卡片
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="card" id="loadingCard">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>正在分析风险条目…</p>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    <div class="card" id="errorCard" style="display:none;">
+      <div class="error-state">
+        <div class="error-icon">⚠️</div>
+        <h3 id="errorTitle">分析失败</h3>
+        <p id="errorMessage">无法完成风险分析，请重试。</p>
+        <button class="btn btn-secondary" onclick="goBack()">← 返回重试</button>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="card" id="emptyCard" style="display:none;">
+      <div class="empty-state">
+        <h3>📭 未发现风险条目</h3>
+        <p>该文档中未能识别出明确的风险描述条目。可能是文本格式不支持，或文档内容不含结构化风险描述。</p>
+        <button class="btn btn-secondary" onclick="goBack()">← 返回重选文件</button>
+      </div>
+    </div>
+
+    <!-- Results Card -->
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="card-title">
+        <span class="icon">📋</span> 风险条目列表
+        <span id="modBadgeWrap" style="display:none; margin-left: auto;">
+          <span class="mod-badge" id="modBadge">已修改 0 项</span>
+        </span>
+      </div>
+
+      <!-- Info Row -->
+      <div class="info-row">
+        <span class="info-text" id="docInfo">会话 ID: <strong id="sessionDisplay">—</strong></span>
+        <span class="info-text">分析耗时: <strong id="processingTimeDisplay">—</strong></span>
+      </div>
+
+      <!-- Stats Overview -->
+      <div class="stats-overview" id="statsOverview">
+        <div class="stat-card stat-total">
+          <div class="stat-number" id="statTotal">0</div>
+          <div class="stat-label">风险条目</div>
+        </div>
+        <div class="stat-card stat-high">
+          <div class="stat-number" id="statHigh">0</div>
+          <div class="stat-label">高危</div>
+        </div>
+        <div class="stat-card stat-medium">
+          <div class="stat-number" id="statMedium">0</div>
+          <div class="stat-label">中危</div>
+        </div>
+        <div class="stat-card stat-low">
+          <div class="stat-number" id="statLow">0</div>
+          <div class="stat-label">低危</div>
+        </div>
+      </div>
+
+      <!-- Risk Items Table -->
+      <div class="risk-table-wrap">
+        <table class="risk-table" id="riskTable">
+          <thead>
+            <tr>
+              <th class="row-num">#</th>
+              <th>风险类别</th>
+              <th>原文摘要</th>
+              <th>严重程度</th>
+            </tr>
+          </thead>
+          <tbody id="riskTableBody">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="goBack()">← 返回重选</button>
+        <button class="btn btn-success" id="generateBtn" onclick="goToCard()">
+          🎴 生成风险条对照卡 →
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    ConsentClear — 知情同意「一眼懂」风险条生成器 &middot; 仅供辅助参考，不具有法律效力
+  </footer>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ===== RiskCategory 中文映射 =====
+      const CATEGORY_LABELS = {
+        'SURGERY_RISK': '手术风险',
+        'ANESTHESIA': '麻醉风险',
+        'COMPLICATION': '并发症',
+        'SEQUELAE': '后遗症',
+        'ALTERNATIVE': '替代方案',
+        'INTRAOPERATIVE': '术中风险',
+        'POSTOPERATIVE': '术后风险',
+        'SPECIAL': '特殊风险',
+        'FORCE_MAJEURE': '不可抗力',
+        'OTHER': '其他',
+      };
+
+      const CATEGORY_CSS_CLASS = {
+        'SURGERY_RISK': 'cat-surgery',
+        'ANESTHESIA': 'cat-anesthesia',
+        'COMPLICATION': 'cat-complication',
+        'SEQUELAE': 'cat-sequelae',
+        'ALTERNATIVE': 'cat-alternative',
+        'INTRAOPERATIVE': 'cat-intraoperative',
+        'POSTOPERATIVE': 'cat-postoperative',
+        'SPECIAL': 'cat-special',
+        'FORCE_MAJEURE': 'cat-force-majeure',
+        'OTHER': 'cat-other',
+      };
+
+      const SEVERITY_LABELS = {
+        'HIGH': '高危',
+        'MEDIUM': '中危',
+        'LOW': '低危',
+      };
+
+      const SEVERITY_CSS_CLASS = {
+        'HIGH': 'sev-high',
+        'MEDIUM': 'sev-medium',
+        'LOW': 'sev-low',
+      };
+
+      // ===== DOM References =====
+      const loadingCard = document.getElementById('loadingCard');
+      const errorCard = document.getElementById('errorCard');
+      const emptyCard = document.getElementById('emptyCard');
+      const resultCard = document.getElementById('resultCard');
+      const riskTableBody = document.getElementById('riskTableBody');
+      const sessionDisplay = document.getElementById('sessionDisplay');
+      const processingTimeDisplay = document.getElementById('processingTimeDisplay');
+      const statTotal = document.getElementById('statTotal');
+      const statHigh = document.getElementById('statHigh');
+      const statMedium = document.getElementById('statMedium');
+      const statLow = document.getElementById('statLow');
+      const modBadgeWrap = document.getElementById('modBadgeWrap');
+      const modBadge = document.getElementById('modBadge');
+      const generateBtn = document.getElementById('generateBtn');
+
+      // ===== State =====
+      let items = [];
+      let modifiedCount = 0;
+      let sessionId = null;
+
+      // ===== Category options for select =====
+      const categoryOptions = Object.keys(CATEGORY_LABELS).map(key =>
+        '<option value="' + key + '">' + CATEGORY_LABELS[key] + '</option>'
+      ).join('');
+
+      const severityOptions = Object.keys(SEVERITY_LABELS).map(key =>
+        '<option value="' + key + '">' + SEVERITY_LABELS[key] + '</option>'
+      ).join('');
+
+      // ===== Helpers =====
+      function truncateText(text, maxLen) {
+        if (!text) return '';
+        if (text.length <= maxLen) return text;
+        return text.slice(0, maxLen) + '…';
+      }
+
+      function updateStats() {
+        const total = items.length;
+        let high = 0, medium = 0, low = 0;
+        items.forEach(function(item) {
+          if (item.severity === 'HIGH') high++;
+          else if (item.severity === 'MEDIUM') medium++;
+          else if (item.severity === 'LOW') low++;
+        });
+        statTotal.textContent = total;
+        statHigh.textContent = high;
+        statMedium.textContent = medium;
+        statLow.textContent = low;
+      }
+
+      function updateModBadge() {
+        if (modifiedCount > 0) {
+          modBadgeWrap.style.display = '';
+          modBadge.textContent = '已修改 ' + modifiedCount + ' 项';
+        } else {
+          modBadgeWrap.style.display = 'none';
+        }
+      }
+
+      function renderTable() {
+        var html = '';
+        items.forEach(function(item, index) {
+          var catLabel = CATEGORY_LABELS[item.category] || item.category;
+          var catClass = CATEGORY_CSS_CLASS[item.category] || 'cat-other';
+          var sevLabel = SEVERITY_LABELS[item.severity] || item.severity;
+          var sevClass = SEVERITY_CSS_CLASS[item.severity] || '';
+          var displayText = truncateText(item.originalText, 80);
+
+          html += '<tr id="row-' + index + '">';
+          // # column
+          html += '<td class="row-num">' + (index + 1) + '</td>';
+
+          // Category column (editable select)
+          html += '<td>';
+          html += '<select class="edit-select" data-index="' + index + '" data-field="category" onchange="handleEdit(this)">';
+          var cats = Object.keys(CATEGORY_LABELS);
+          for (var i = 0; i < cats.length; i++) {
+            var selected = cats[i] === item.category ? ' selected' : '';
+            html += '<option value="' + cats[i] + '"' + selected + '>' + CATEGORY_LABELS[cats[i]] + '</option>';
+          }
+          html += '</select>';
+          html += '</td>';
+
+          // Original text column
+          html += '<td>';
+          html += '<div class="text-cell">';
+          html += '<span class="text-preview">' + escapeHtml(displayText) + '</span>';
+          if (item.originalText.length > 80) {
+            html += '<button class="text-expand-toggle" onclick="toggleText(this)">展开</button>';
+            html += '<div class="text-expand" id="expand-' + index + '">' + escapeHtml(item.originalText) + '</div>';
+          }
+          html += '</div>';
+          html += '</td>';
+
+          // Severity column (editable select)
+          html += '<td>';
+          html += '<select class="edit-select" data-index="' + index + '" data-field="severity" onchange="handleEdit(this)">';
+          var sevs = Object.keys(SEVERITY_LABELS);
+          for (var j = 0; j < sevs.length; j++) {
+            var selected2 = sevs[j] === item.severity ? ' selected' : '';
+            html += '<option value="' + sevs[j] + '"' + selected2 + '>' + SEVERITY_LABELS[sevs[j]] + '</option>';
+          }
+          html += '</select>';
+          html += '</td>';
+
+          html += '</tr>';
+        });
+        riskTableBody.innerHTML = html;
+        updateStats();
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(text));
+        return div.innerHTML;
+      }
+
+      // ===== Global functions (callable from inline onchange) =====
+      window.handleEdit = function(selectEl) {
+        var index = parseInt(selectEl.getAttribute('data-index'), 10);
+        var field = selectEl.getAttribute('data-field');
+        var value = selectEl.value;
+        var prevValue = items[index][field];
+
+        if (prevValue === value) return;
+
+        items[index][field] = value;
+
+        // Track modification: only count if different from original
+        var originalValue = items[index]._orig ? items[index]._orig[field] : prevValue;
+        if (!items[index]._orig) {
+          items[index]._orig = {};
+        }
+        if (!items[index]._orig[field]) {
+          items[index]._orig[field] = prevValue;
+        }
+
+        // Count how many fields have been changed
+        modifiedCount = 0;
+        items.forEach(function(item) {
+          if (item._orig) {
+            var cats = ['category', 'severity'];
+            for (var k = 0; k < cats.length; k++) {
+              if (item._orig[cats[k]] && item._orig[cats[k]] !== item[cats[k]]) {
+                modifiedCount++;
+              }
+            }
+          }
+        });
+
+        updateModBadge();
+        updateStats();
+      };
+
+      window.toggleText = function(btn) {
+        var cell = btn.parentNode;
+        var expand = cell.querySelector('.text-expand');
+        if (expand) {
+          var isVisible = expand.classList.toggle('visible');
+          btn.textContent = isVisible ? '收起' : '展开';
+        }
+      };
+
+      window.goBack = function() {
+        window.location.href = 'index.html';
+      };
+
+      window.goToCard = function() {
+        if (items.length === 0) return;
+
+        // Strip internal _orig before saving
+        var cleanItems = items.map(function(item) {
+          var clean = {};
+          for (var key in item) {
+            if (key !== '_orig') {
+              clean[key] = item[key];
+            }
+          }
+          return clean;
+        });
+
+        // Save to sessionStorage for card.html
+        try {
+          sessionStorage.setItem('consentClearItems', JSON.stringify(cleanItems));
+          sessionStorage.setItem('consentClearSessionId', sessionId || '');
+        } catch (e) {
+          console.warn('sessionStorage write failed:', e);
+        }
+
+        window.location.href = 'card.html';
+      };
+
+      // ===== Initialize =====
+      function init() {
+        // Read sessionId from URL
+        var params = new URLSearchParams(window.location.search);
+        sessionId = params.get('sessionId');
+
+        if (!sessionId) {
+          loadingCard.style.display = 'none';
+          errorCard.style.display = '';
+          document.getElementById('errorTitle').textContent = '缺少会话信息';
+          document.getElementById('errorMessage').textContent = '未提供有效的会话 ID，请重新上传文件。';
+          return;
+        }
+
+        sessionDisplay.textContent = sessionId;
+
+        // Call analyze API
+        fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: sessionId }),
+        })
+        .then(function(response) {
+          return response.json().then(function(data) {
+            if (!response.ok) {
+              throw new Error(data.error?.message || '分析失败（' + response.status + '）');
+            }
+            return data;
+          });
+        })
+        .then(function(result) {
+          if (!result.success) {
+            throw new Error(result.error?.message || '分析失败');
+          }
+
+          var data = result.data;
+          if (!data.items || data.items.length === 0) {
+            loadingCard.style.display = 'none';
+            emptyCard.style.display = '';
+            return;
+          }
+
+          items = data.items;
+          processingTimeDisplay.textContent = data.processingTimeMs ? (data.processingTimeMs + ' ms') : '—';
+
+          // Show result
+          loadingCard.style.display = 'none';
+          resultCard.style.display = '';
+          renderTable();
+        })
+        .catch(function(err) {
+          console.error('Analyze error:', err);
+          loadingCard.style.display = 'none';
+          errorCard.style.display = '';
+          document.getElementById('errorTitle').textContent = '分析失败';
+          document.getElementById('errorMessage').textContent = err.message || '无法完成风险分析，请检查服务器是否运行。';
+        });
+      }
+
+      init();
+
+    })();
+  </script>
+</body>
+</html>

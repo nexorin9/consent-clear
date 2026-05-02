@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有创操作知情同意书 —— 知情同意风险条对照卡</title>
+<style>
+  /* ===== Reset & Base ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #333;
+    background: #f5f5f5;
+    padding: 20px;
+  }
+
+  /* ===== Card Container ===== */
+  .card {
+    max-width: 210mm;
+    margin: 0 auto 20px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    overflow: hidden;
+  }
+
+  /* ===== Header ===== */
+  .card-header {
+    background: linear-gradient(135deg, #2563eb 0%, #003bc3 100%);
+    color: #fff;
+    padding: 28px 32px 24px;
+    text-align: center;
+  }
+  .card-header .hospital-name {
+    font-size: 16px;
+    opacity: 0.9;
+    margin-bottom: 4px;
+    letter-spacing: 2px;
+  }
+  .card-header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .card-header .card-subtitle {
+    font-size: 13px;
+    opacity: 0.85;
+  }
+  .card-header .card-meta {
+    margin-top: 12px;
+    font-size: 12px;
+    opacity: 0.75;
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  /* ===== Card Body ===== */
+  .card-body { padding: 24px 32px 32px; }
+
+  /* ===== Summary Section (三句话摘要) ===== */
+  .summary-section {
+    background: #f0f7ff;
+    border-left: 4px solid #2563eb;
+    border-radius: 0 6px 6px 0;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+  .summary-section .summary-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563eb;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .summary-section .summary-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #2c3e50;
+  }
+  .summary-section .summary-llm-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    background: #e8f4fd;
+    color: #2980b9;
+  }
+
+  /* ===== Statistics Bar ===== */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .stat-item {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #f8f9fa;
+    color: #555;
+  }
+  .stat-item.high { background: #fde8e8; color: #c0392b; }
+  .stat-item.medium { background: #fef3e2; color: #d68910; }
+  .stat-item.low { background: #e8f5e9; color: #27ae60; }
+
+  /* ===== Risk List ===== */
+  .risk-list { list-style: none; }
+  .risk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: #fafafa;
+    border: 1px solid #eee;
+    transition: background 0.2s;
+  }
+  .risk-item:hover { background: #f0f7ff; }
+  .risk-item.checked { background: #f0faf0; border-color: #a3d9a5; }
+  .risk-item.checked .risk-text { text-decoration: line-through; color: #999; }
+
+  /* Severity border indicators */
+  .risk-item.severity-high { border-left: 4px solid #e74c3c; }
+  .risk-item.severity-medium { border-left: 4px solid #f39c12; }
+  .risk-item.severity-low { border-left: 4px solid #2ecc71; }
+
+  /* Checkbox */
+  .risk-checkbox {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    border: 2px solid #bbb;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .risk-checkbox:hover { border-color: #2563eb; }
+  .risk-checkbox.checked {
+    background: #27ae60;
+    border-color: #27ae60;
+    color: #fff;
+  }
+  .risk-checkbox.checked::after {
+    content: "✓";
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  /* Risk content */
+  .risk-content { flex: 1; min-width: 0; }
+  .risk-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+  .risk-category-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    background: #eef;
+    color: #555;
+  }
+  .risk-severity-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .risk-severity-badge.high { background: #fde8e8; color: #c0392b; }
+  .risk-severity-badge.medium { background: #fef3e2; color: #d68910; }
+  .risk-severity-badge.low { background: #e8f5e9; color: #27ae60; }
+  .risk-summary {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #333;
+  }
+
+  /* Original text toggle */
+  .original-toggle {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #2563eb;
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .original-toggle:hover { text-decoration: underline; }
+  .original-toggle .arrow {
+    display: inline-block;
+    transition: transform 0.2s;
+    font-size: 10px;
+  }
+  .original-toggle.expanded .arrow { transform: rotate(90deg); }
+  .original-text {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #666;
+    display: none;
+  }
+  .original-text.show { display: block; }
+
+  /* ===== Signature Section ===== */
+  .signature-section {
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1px dashed #ccc;
+  }
+  .signature-section .signature-notice {
+    text-align: center;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 20px;
+  }
+  .signature-grid {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .signature-field {
+    flex: 1;
+    min-width: 160px;
+  }
+  .signature-field .sig-label {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 4px;
+  }
+  .signature-field .sig-line {
+    border-bottom: 1px solid #333;
+    height: 32px;
+    margin-bottom: 4px;
+  }
+  .signature-field .sig-info {
+    font-size: 11px;
+    color: #aaa;
+  }
+
+  /* ===== Footer ===== */
+  .card-footer {
+    text-align: center;
+    padding: 16px 32px;
+    background: #fafafa;
+    border-top: 1px solid #eee;
+    font-size: 11px;
+    color: #999;
+  }
+
+  /* ===== Print Styles ===== */
+  @media print {
+    body {
+      background: #fff;
+      padding: 0;
+      margin: 0;
+    }
+    .card {
+      max-width: 100%;
+      box-shadow: none;
+      border-radius: 0;
+      margin: 0;
+      page-break-after: avoid;
+    }
+    .card-header {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .risk-item:hover { background: #fafafa; }
+    .risk-checkbox { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .stat-item.high, .stat-item.medium, .stat-item.low,
+    .risk-severity-badge, .risk-category-badge {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .summary-section { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none !important; }
+    @page { margin: 15mm 10mm; }
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    .card-header { padding: 20px 16px 16px; }
+    .card-header h1 { font-size: 18px; }
+    .card-body { padding: 16px; }
+    .risk-item { flex-direction: column; gap: 8px; padding: 12px; }
+    .signature-grid { flex-direction: column; }
+    .signature-field { min-width: 100%; }
+    .stats-bar { gap: 6px; }
+    .stat-item { font-size: 12px; padding: 4px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card" id="consent-card">
+  <!-- Header -->
+  <div class="card-header">
+    <div class="hospital-name"></div>
+    <h1>有创操作知情同意书</h1>
+    <div class="card-subtitle">知情同意风险条对照卡 —— 逐条确认·一眼看懂</div>
+    <div class="card-meta">
+      <span>患者：</span>
+      <span>科室：</span>
+      <span>日期：</span>
+      <span>共 16 项风险</span>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="card-body">
+    <!-- Three-sentence summary -->
+    
+    
+    <div class="summary-section">
+      <div class="summary-label">📋 三句话摘要</div>
+      <div class="summary-text">[未使用 AI 摘要，以下为规则模板生成]
+您需要了解的医疗操作是：有创操作知情同意书。
+本次共识别出 16 项风险条目，涉及并发症（4项）、个体差异、替代方案、手术风险等方面。其中需要重点关注的高危风险 1 项，中危风险 11 项，低危风险 4 项。
+请您逐条阅读并确认已理解每项风险，确认后在对应条目上勾选并签名。如有不清楚的地方，随时请医生或护士进一步解释。</div>
+      <div class="summary-llm-badge"></div>
+    </div>
+    
+    
+
+    <!-- Statistics -->
+    <div class="stats-bar">
+      <span class="stat-item">总风险项：16</span>
+      <span class="stat-item high">高危：1</span>
+      <span class="stat-item medium">中危：11</span>
+      <span class="stat-item low">低危：4</span>
+    </div>
+
+    <!-- Risk Items -->
+    <ul class="risk-list" id="risk-list">
+      
+      <li class="risk-item severity-high" data-index="0">
+        <div class="risk-checkbox" data-index="0" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">并发症</span>
+            <span class="risk-severity-badge high">高危</span>
+          </div>
+          <div class="risk-summary">2. 空气栓塞：极罕见但严重的并发症（发生率<0.1%），空气经穿刺针进入血管，可致脑梗死或心肌梗死。</div>
+          
+          
+          <div class="original-toggle" data-index="0">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="0">2. 空气栓塞：极罕见但严重的并发症（发生率<0.1%），空气经穿刺针进入血管，可致脑梗死或心肌梗死。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="1">
+        <div class="risk-checkbox" data-index="1" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">有创操作知情同意书</div>
+          
+          
+          <div class="original-toggle" data-index="1">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="1">有创操作知情同意书</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="2">
+        <div class="risk-checkbox" data-index="2" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">特殊风险</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">患者姓名：赵六
+性别：女
+年龄：45岁
+科室：呼吸内科/介入科
+住院号：20260501004
+日期：2026年5月2日</div>
+          
+          
+          <div class="original-toggle" data-index="2">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="2">患者姓名：赵六
+性别：女
+年龄：45岁
+科室：呼吸内科/介入科
+住院号：20260501004
+日期：2026年5月2日</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="3">
+        <div class="risk-checkbox" data-index="3" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">右肺上叶占位性病变（大小约2.8cm×2.3cm），性质待查。</div>
+          
+          
+          <div class="original-toggle" data-index="3">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="3">右肺上叶占位性病变（大小约2.8cm×2.3cm），性质待查。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="4">
+        <div class="risk-checkbox" data-index="4" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">CT引导下经皮肺穿刺活检术</div>
+          
+          
+          <div class="original-toggle" data-index="4">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="4">CT引导下经皮肺穿刺活检术</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="5">
+        <div class="risk-checkbox" data-index="5" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">替代方案</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">获取肺占位组织标本，送病理学检查明确诊断，指导后续治疗方案制定。</div>
+          
+          
+          <div class="original-toggle" data-index="5">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="5">获取肺占位组织标本，送病理学检查明确诊断，指导后续治疗方案制定。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="6">
+        <div class="risk-checkbox" data-index="6" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">并发症</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">1. 气胸：穿刺针经过胸膜时可能造成气胸，发生率约15-30%。</div>
+          
+          
+          <div class="original-toggle" data-index="6">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="6">1. 气胸：穿刺针经过胸膜时可能造成气胸，发生率约15-30%。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="7">
+        <div class="risk-checkbox" data-index="7" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">4. 标本不满意：约5-10%的穿刺标本可能不足以做出明确病理诊断，需重复穿刺或采用其他方法。</div>
+          
+          
+          <div class="original-toggle" data-index="7">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="7">4. 标本不满意：约5-10%的穿刺标本可能不足以做出明确病理诊断，需重复穿刺或采用其他方法。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="8">
+        <div class="risk-checkbox" data-index="8" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">并发症</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">医生已向我详细解释了穿刺活检的必要性、操作过程、预期效果以及可能发生的风险和并发症。我已充分理解上述内容。</div>
+          
+          
+          <div class="original-toggle" data-index="8">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="8">医生已向我详细解释了穿刺活检的必要性、操作过程、预期效果以及可能发生的风险和并发症。我已充分理解上述内容。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="9">
+        <div class="risk-checkbox" data-index="9" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">经慎重考虑，我同意接受CT引导下经皮肺穿刺活检术，并授权医生在操作中根据实际情况进行必要的处理。</div>
+          
+          
+          <div class="original-toggle" data-index="9">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="9">经慎重考虑，我同意接受CT引导下经皮肺穿刺活检术，并授权医生在操作中根据实际情况进行必要的处理。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="10">
+        <div class="risk-checkbox" data-index="10" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">患者签名：___________
+日期：___________</div>
+          
+          
+          <div class="original-toggle" data-index="10">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="10">患者签名：___________
+日期：___________</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-medium" data-index="11">
+        <div class="risk-checkbox" data-index="11" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge medium">中危</span>
+          </div>
+          <div class="risk-summary">操作医生签名：___________
+日期：___________</div>
+          
+          
+          <div class="original-toggle" data-index="11">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="11">操作医生签名：___________
+日期：___________</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-low" data-index="12">
+        <div class="risk-checkbox" data-index="12" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">并发症</span>
+            <span class="risk-severity-badge low">低危</span>
+          </div>
+          <div class="risk-summary">少量气胸可自行吸收，中大量气胸需胸腔闭式引流。</div>
+          
+          
+          <div class="original-toggle" data-index="12">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="12">少量气胸可自行吸收，中大量气胸需胸腔闭式引流。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-low" data-index="13">
+        <div class="risk-checkbox" data-index="13" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge low">低危</span>
+          </div>
+          <div class="risk-summary">2. 咯血：穿刺针经过肺组织时可能损伤血管引起咯血，多为少量痰中带血，一般可自行停止。</div>
+          
+          
+          <div class="original-toggle" data-index="13">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="13">2. 咯血：穿刺针经过肺组织时可能损伤血管引起咯血，多为少量痰中带血，一般可自行停止。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-low" data-index="14">
+        <div class="risk-checkbox" data-index="14" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">手术风险</span>
+            <span class="risk-severity-badge low">低危</span>
+          </div>
+          <div class="risk-summary">3. 血胸：极少数情况下可损伤肋间动脉或肺内较大血管，导致胸腔内出血，需介入或手术治疗。</div>
+          
+          
+          <div class="original-toggle" data-index="14">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="14">3. 血胸：极少数情况下可损伤肋间动脉或肺内较大血管，导致胸腔内出血，需介入或手术治疗。</div>
+          
+          
+        </div>
+      </li>
+      
+      <li class="risk-item severity-low" data-index="15">
+        <div class="risk-checkbox" data-index="15" role="checkbox" aria-checked="false" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">其他</span>
+            <span class="risk-severity-badge low">低危</span>
+          </div>
+          <div class="risk-summary">3. 针道种植转移：极少数情况下肿瘤细胞可沿针道播散，发生率约0.01-0.1%。</div>
+          
+          
+          <div class="original-toggle" data-index="15">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="15">3. 针道种植转移：极少数情况下肿瘤细胞可沿针道播散，发生率约0.01-0.1%。</div>
+          
+          
+        </div>
+      </li>
+      
+      
+    </ul>
+
+    <!-- Signature -->
+    
+    <div class="signature-section">
+      <div class="signature-notice">
+        ——— 本人已逐条阅读并理解以上全部风险说明，确认知情并同意 ———
+      </div>
+      <div class="signature-grid">
+        <div class="signature-field">
+          <div class="sig-label">医生签名</div>
+          <div class="sig-line"></div>
+          <div class="sig-info">签名日期：____年____月____日</div>
+        </div>
+        <div class="signature-field">
+          <div class="sig-label">患者/家属签名</div>
+          <div class="sig-line"></div>
+          <div class="sig-info">与患者关系：________</div>
+        </div>
+        <div class="signature-field">
+          <div class="sig-label">见证人签名</div>
+          <div class="sig-line"></div>
+          <div class="sig-info">签名日期：____年____月____日</div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- Footer -->
+  <div class="card-footer">
+    本卡片由 ConsentClear 生成 | 仅供知情同意沟通辅助，不替代正式医疗文书
+  </div>
+</div>
+
+<!-- Print button (hidden when printing) -->
+<div class="no-print" style="text-align:center;padding:12px;margin:0 auto;max-width:210mm;">
+  <button onclick="window.print()" style="padding:10px 28px;font-size:15px;border:none;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer;">
+    🖨️ 打印 / 导出 PDF
+  </button>
+</div>
+
+<script>
+(function() {
+  // Checkbox toggle
+  document.querySelectorAll('.risk-checkbox').forEach(function(cb) {
+    cb.addEventListener('click', function() {
+      var index = this.getAttribute('data-index');
+      var item = document.querySelector('.risk-item[data-index="' + index + '"]');
+      var isChecked = this.classList.toggle('checked');
+      this.setAttribute('aria-checked', isChecked);
+      if (isChecked) {
+        item.classList.add('checked');
+      } else {
+        item.classList.remove('checked');
+      }
+    });
+    // Keyboard support
+    cb.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.click();
+      }
+    });
+  });
+
+  // Original text toggle
+  document.querySelectorAll('.original-toggle').forEach(function(toggle) {
+    toggle.addEventListener('click', function() {
+      var index = this.getAttribute('data-index');
+      var text = document.querySelector('.original-text[data-index="' + index + '"]');
+      var isExpanded = this.classList.toggle('expanded');
+      text.classList.toggle('show');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

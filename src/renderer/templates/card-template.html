@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{title}} —— 知情同意风险条对照卡</title>
+<style>
+  /* ===== Reset & Base ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #333;
+    background: #f5f5f5;
+    padding: 20px;
+  }
+
+  /* ===== Card Container ===== */
+  .card {
+    max-width: 210mm;
+    margin: 0 auto 20px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    overflow: hidden;
+  }
+
+  /* ===== Header ===== */
+  .card-header {
+    background: linear-gradient(135deg, {{primaryColor}} 0%, {{primaryColorDark}} 100%);
+    color: #fff;
+    padding: 28px 32px 24px;
+    text-align: center;
+  }
+  .card-header .hospital-name {
+    font-size: 16px;
+    opacity: 0.9;
+    margin-bottom: 4px;
+    letter-spacing: 2px;
+  }
+  .card-header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .card-header .card-subtitle {
+    font-size: 13px;
+    opacity: 0.85;
+  }
+  .card-header .card-meta {
+    margin-top: 12px;
+    font-size: 12px;
+    opacity: 0.75;
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  /* ===== Card Body ===== */
+  .card-body { padding: 24px 32px 32px; }
+
+  /* ===== Summary Section (三句话摘要) ===== */
+  .summary-section {
+    background: #f0f7ff;
+    border-left: 4px solid {{primaryColor}};
+    border-radius: 0 6px 6px 0;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+  }
+  .summary-section .summary-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: {{primaryColor}};
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .summary-section .summary-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #2c3e50;
+  }
+  .summary-section .summary-llm-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    background: #e8f4fd;
+    color: #2980b9;
+  }
+
+  /* ===== Statistics Bar ===== */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .stat-item {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #f8f9fa;
+    color: #555;
+  }
+  .stat-item.high { background: #fde8e8; color: #c0392b; }
+  .stat-item.medium { background: #fef3e2; color: #d68910; }
+  .stat-item.low { background: #e8f5e9; color: #27ae60; }
+
+  /* ===== Risk List ===== */
+  .risk-list { list-style: none; }
+  .risk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: #fafafa;
+    border: 1px solid #eee;
+    transition: background 0.2s;
+  }
+  .risk-item:hover { background: #f0f7ff; }
+  .risk-item.checked { background: #f0faf0; border-color: #a3d9a5; }
+  .risk-item.checked .risk-text { text-decoration: line-through; color: #999; }
+
+  /* Severity border indicators */
+  .risk-item.severity-high { border-left: 4px solid #e74c3c; }
+  .risk-item.severity-medium { border-left: 4px solid #f39c12; }
+  .risk-item.severity-low { border-left: 4px solid #2ecc71; }
+
+  /* Checkbox */
+  .risk-checkbox {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    border: 2px solid #bbb;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .risk-checkbox:hover { border-color: {{primaryColor}}; }
+  .risk-checkbox.checked {
+    background: #27ae60;
+    border-color: #27ae60;
+    color: #fff;
+  }
+  .risk-checkbox.checked::after {
+    content: "✓";
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  /* Risk content */
+  .risk-content { flex: 1; min-width: 0; }
+  .risk-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+  .risk-category-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    background: #eef;
+    color: #555;
+  }
+  .risk-severity-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .risk-severity-badge.high { background: #fde8e8; color: #c0392b; }
+  .risk-severity-badge.medium { background: #fef3e2; color: #d68910; }
+  .risk-severity-badge.low { background: #e8f5e9; color: #27ae60; }
+  .risk-summary {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #333;
+  }
+
+  /* Original text toggle */
+  .original-toggle {
+    margin-top: 6px;
+    font-size: 12px;
+    color: {{primaryColor}};
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .original-toggle:hover { text-decoration: underline; }
+  .original-toggle .arrow {
+    display: inline-block;
+    transition: transform 0.2s;
+    font-size: 10px;
+  }
+  .original-toggle.expanded .arrow { transform: rotate(90deg); }
+  .original-text {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #666;
+    display: none;
+  }
+  .original-text.show { display: block; }
+
+  /* ===== Signature Section ===== */
+  .signature-section {
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1px dashed #ccc;
+  }
+  .signature-section .signature-notice {
+    text-align: center;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 20px;
+  }
+  .signature-grid {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .signature-field {
+    flex: 1;
+    min-width: 160px;
+  }
+  .signature-field .sig-label {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 4px;
+  }
+  .signature-field .sig-line {
+    border-bottom: 1px solid #333;
+    height: 32px;
+    margin-bottom: 4px;
+  }
+  .signature-field .sig-info {
+    font-size: 11px;
+    color: #aaa;
+  }
+
+  /* ===== Footer ===== */
+  .card-footer {
+    text-align: center;
+    padding: 16px 32px;
+    background: #fafafa;
+    border-top: 1px solid #eee;
+    font-size: 11px;
+    color: #999;
+  }
+
+  /* ===== Print Styles ===== */
+  @media print {
+    body {
+      background: #fff;
+      padding: 0;
+      margin: 0;
+    }
+    .card {
+      max-width: 100%;
+      box-shadow: none;
+      border-radius: 0;
+      margin: 0;
+      page-break-after: avoid;
+    }
+    .card-header {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .risk-item:hover { background: #fafafa; }
+    .risk-checkbox { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .stat-item.high, .stat-item.medium, .stat-item.low,
+    .risk-severity-badge, .risk-category-badge {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .summary-section { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none !important; }
+    @page { margin: 15mm 10mm; }
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    .card-header { padding: 20px 16px 16px; }
+    .card-header h1 { font-size: 18px; }
+    .card-body { padding: 16px; }
+    .risk-item { flex-direction: column; gap: 8px; padding: 12px; }
+    .signature-grid { flex-direction: column; }
+    .signature-field { min-width: 100%; }
+    .stats-bar { gap: 6px; }
+    .stat-item { font-size: 12px; padding: 4px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card" id="consent-card">
+  <!-- Header -->
+  <div class="card-header">
+    {{#hospitalName}}<div class="hospital-name">{{hospitalName}}</div>{{/hospitalName}}
+    <h1>{{title}}</h1>
+    <div class="card-subtitle">知情同意风险条对照卡 —— 逐条确认·一眼看懂</div>
+    <div class="card-meta">
+      {{#patientName}}<span>患者：{{patientName}}</span>{{/patientName}}
+      {{#department}}<span>科室：{{department}}</span>{{/department}}
+      {{#date}}<span>日期：{{date}}</span>{{/date}}
+      <span>共 {{totalItems}} 项风险</span>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="card-body">
+    <!-- Three-sentence summary -->
+    {{#showSummary}}
+    {{#threeSentenceSummary}}
+    <div class="summary-section">
+      <div class="summary-label">📋 三句话摘要</div>
+      <div class="summary-text">{{threeSentenceSummary}}</div>
+      <div class="summary-llm-badge">{{llmBadge}}</div>
+    </div>
+    {{/threeSentenceSummary}}
+    {{/showSummary}}
+
+    <!-- Statistics -->
+    <div class="stats-bar">
+      <span class="stat-item">总风险项：{{totalItems}}</span>
+      <span class="stat-item high">高危：{{highCount}}</span>
+      <span class="stat-item medium">中危：{{mediumCount}}</span>
+      <span class="stat-item low">低危：{{lowCount}}</span>
+    </div>
+
+    <!-- Risk Items -->
+    <ul class="risk-list" id="risk-list">
+      {{#riskItems}}
+      <li class="risk-item severity-{{severityLower}}{{#checked}} checked{{/checked}}" data-index="{{index}}">
+        <div class="risk-checkbox{{#checked}} checked{{/checked}}" data-index="{{index}}" role="checkbox" aria-checked="{{#checked}}true{{/checked}}{{^checked}}false{{/checked}}" tabindex="0"></div>
+        <div class="risk-content">
+          <div class="risk-header">
+            <span class="risk-category-badge">{{categoryLabel}}</span>
+            <span class="risk-severity-badge {{severityLower}}">{{severityLabel}}</span>
+          </div>
+          <div class="risk-summary">{{summary}}</div>
+          {{#showOriginal}}
+          {{#originalText}}
+          <div class="original-toggle" data-index="{{index}}">
+            <span class="arrow">▶</span> 查看原文对照
+          </div>
+          <div class="original-text" data-index="{{index}}">{{originalText}}</div>
+          {{/originalText}}
+          {{/showOriginal}}
+        </div>
+      </li>
+      {{/riskItems}}
+      {{^riskItems}}
+      <li class="risk-item" style="text-align:center;color:#999;justify-content:center;padding:24px;">
+        暂未解析出风险条目
+      </li>
+      {{/riskItems}}
+    </ul>
+
+    <!-- Signature -->
+    {{#includeSignature}}
+    <div class="signature-section">
+      <div class="signature-notice">
+        ——— 本人已逐条阅读并理解以上全部风险说明，确认知情并同意 ———
+      </div>
+      <div class="signature-grid">
+        <div class="signature-field">
+          <div class="sig-label">医生签名</div>
+          <div class="sig-line"></div>
+          <div class="sig-info">签名日期：____年____月____日</div>
+        </div>
+        <div class="signature-field">
+          <div class="sig-label">患者/家属签名</div>
+          <div class="sig-line"></div>
+          <div class="sig-info">与患者关系：________</div>
+        </div>
+        <div class="signature-field">
+          <div class="sig-label">见证人签名</div>
+          <div class="sig-line"></div>
+          <div class="sig-info">签名日期：____年____月____日</div>
+        </div>
+      </div>
+    </div>
+    {{/includeSignature}}
+  </div>
+
+  <!-- Footer -->
+  <div class="card-footer">
+    本卡片由 ConsentClear 生成 | 仅供知情同意沟通辅助，不替代正式医疗文书
+  </div>
+</div>
+
+<!-- Print button (hidden when printing) -->
+<div class="no-print" style="text-align:center;padding:12px;margin:0 auto;max-width:210mm;">
+  <button onclick="window.print()" style="padding:10px 28px;font-size:15px;border:none;border-radius:6px;background:{{primaryColor}};color:#fff;cursor:pointer;">
+    🖨️ 打印 / 导出 PDF
+  </button>
+</div>
+
+<script>
+(function() {
+  // Checkbox toggle
+  document.querySelectorAll('.risk-checkbox').forEach(function(cb) {
+    cb.addEventListener('click', function() {
+      var index = this.getAttribute('data-index');
+      var item = document.querySelector('.risk-item[data-index="' + index + '"]');
+      var isChecked = this.classList.toggle('checked');
+      this.setAttribute('aria-checked', isChecked);
+      if (isChecked) {
+        item.classList.add('checked');
+      } else {
+        item.classList.remove('checked');
+      }
+    });
+    // Keyboard support
+    cb.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.click();
+      }
+    });
+  });
+
+  // Original text toggle
+  document.querySelectorAll('.original-toggle').forEach(function(toggle) {
+    toggle.addEventListener('click', function() {
+      var index = this.getAttribute('data-index');
+      var text = document.querySelector('.original-text[data-index="' + index + '"]');
+      var isExpanded = this.classList.toggle('expanded');
+      text.classList.toggle('show');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
